@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Movie Night</title>
+<style>
+/* Base reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 20px;
+    background: #f7f7f7;
+    color: #333;
+}
+
+h1 {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 30px;
+}
+
+h2 {
+    font-size: 1.2rem;
+    margin: 20px 0 10px;
+    color: #555;
+}
+
+input {
+    padding: 10px;
+    margin-right: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    width: calc(50% - 15px);
+    transition: border-color 0.2s;
+}
+
+input:focus {
+    border-color: #007BFF;
+    outline: none;
+}
+
+button {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 5px;
+    background-color: #007BFF;
+    color: white;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin: 5px 0;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+ul {
+    list-style: none;
+    padding-left: 0;
+    margin-top: 10px;
+}
+
+li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    background: white;
+    margin-bottom: 8px;
+    border-radius: 5px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+li.watched {
+    /* text-decoration: line-through; */
+    color: gray;
+    opacity: 0.7;
+}
+
+.movie-buttons button {
+    margin-left: 5px;
+    padding: 5px 10px;
+    font-size: 0.9rem;
+}
+
+#random {
+    margin-top: 20px;
+    font-weight: bold;
+    text-align: center;
+    font-size: 1.1rem;
+}
+</style>
+</head>
+<body>
+<h1>🎬 Movie Night</h1>
+
+<h2>Add Movie</h2>
+<input type="text" id="title" placeholder="Title">
+<input type="text" id="genre" placeholder="Genre">
+<button onclick="addMovie()">Add</button>
+
+<h2>Movies</h2>
+<ul id="movies"></ul>
+
+<button onclick="pickRandom()">Pick Random Movie</button>
+<p id="random"></p>
+
+<script>
+async function fetchMovies() {
+    const res = await fetch('/movies');
+    const movies = await res.json();
+    const ul = document.getElementById('movies');
+    ul.innerHTML = '';
+    movies.forEach(movie => {
+        const li = document.createElement('li');
+        li.className = movie.watched ? 'watched' : '';
+        li.innerHTML = `<span>${movie.title} (${movie.genre || 'Unknown'})</span>
+                        <span class="movie-buttons">
+                            <button onclick="markWatched(${movie.id})">Watched</button>
+                            <button onclick="deleteMovie(${movie.id})">Delete</button>
+                        </span>`;
+        ul.appendChild(li);
+    });
+}
+
+async function addMovie() {
+    const title = document.getElementById('title').value.trim();
+    const genre = document.getElementById('genre').value.trim();
+    if (!title) return alert('Title is required');
+
+    await fetch('/movies', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({title, genre})
+    });
+    document.getElementById('title').value = '';
+    document.getElementById('genre').value = '';
+    fetchMovies();
+}
+
+async function markWatched(id) {
+    await fetch(`/movies/${id}/watched`, {method: 'PUT'});
+    fetchMovies();
+}
+
+async function deleteMovie(id) {
+    await fetch(`/movies/${id}`, {method: 'DELETE'});
+    fetchMovies();
+}
+
+async function pickRandom() {
+    const res = await fetch('/random');
+    const data = await res.json();
+    document.getElementById('random').textContent = data.message || `🎬 Watch: ${data.title} (${data.genre || 'Unknown'})`;
+}
+
+fetchMovies();
+</script>
+</body>
+</html>
